@@ -68,8 +68,10 @@ internal static class School {
  public static float Smooth(float t){t=Math.Max(0,Math.Min(1,t));return t*t*(3-2*t);}
  public static float Steer(float prior,int input,float kmh,int ms){
   float target=input*Math.Max(.42f,1f-Math.Max(0,kmh-20)*.006f);
-  float rate=input==0?4.3f:prior*input<0?5.6f:kmh<20?3.7f:2.65f;
-  float d=rate*Math.Min(50,Math.Max(0,ms))*.001f;
+  float rate=input==0?3.1f:prior*input<0?3.95f:kmh<20?2.85f:2.12f;
+  if(input!=0&&prior*input>=0)rate*=.62f+.38f*Smooth(Math.Abs(prior)/.23f);
+  float d=rate*Math.Min(75,Math.Max(0,ms))*.001f;
+  if(Math.Abs(target-prior)<.14f)d*=.38f+.62f*Math.Abs(target-prior)/.14f;
   return prior+Math.Max(-d,Math.Min(d,target-prior));
  }
  public static int Pulse(float metres){return metres>2.4f?0:120+(int)(Math.Max(0,metres-.25f)*270);}

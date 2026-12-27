@@ -22,7 +22,7 @@ public static partial class EntryPoint {
  static bool ExitQueue(int dir){return Now<(dir>0?exitLeft:exitRight);}
  // Use lane counts and the centre of the road segment to reject opposing lanes.
  static void LaneSpace(){
-  if(yard||junction||approach||offRoad){leftLane=rightLane=false;return;}
+  if(yard||!LaneWindow()||offRoad){leftLane=rightLane=false;return;}
   Vector3 a,b;int fw,rev;float gap;
   var p=car.Position;
   if(!N.x132F52BBA570FE92<bool>(p.X,p.Y,p.Z,2f,1,out a,out b,out fw,out rev,out gap,false)){
@@ -33,7 +33,7 @@ public static partial class EntryPoint {
   int count=along>0?fw:rev,other=along>0?rev:fw;
   if(len<5||Math.Abs(along)<len*.93f||count<2){leftLane=rightLane=false;return;}
   var rightAxis=new Vector3(delta.Y,-delta.X,0)*(Math.Sign(along)/len);
-  float side=Dot(p-a,rightAxis);
+  float side=Dot(p-a,rightAxis)-(other>0?Math.Max(0,gap)*.5f:0);
   leftLane=leftLane&&Rules.InCarriageway(side-3.45f,count,other);
   rightLane=rightLane&&Rules.InCarriageway(side+3.45f,count,other);
  }

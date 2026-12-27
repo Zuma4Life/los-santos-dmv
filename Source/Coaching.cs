@@ -2,9 +2,11 @@ using System;
 using System.Windows.Forms;
 public static partial class EntryPoint {
  static bool detailed,speakingLesson;
- static int queuedLesson,lessonAt,voiceUntil,junctionLessonAt,intentAt,coachBanner;
+ static int queuedLesson,lessonAt,voiceUntil,intentAt,coachBanner;
+ static ApproachMemory approachMemory=new ApproachMemory();
  static void ResetCoach(){
-  queuedLesson=lessonAt=voiceUntil=junctionLessonAt=intentAt=coachBanner=0;
+  approachMemory=new ApproachMemory();
+  queuedLesson=lessonAt=voiceUntil=intentAt=coachBanner=0;
   speakingLesson=false;
  }
  static void QueueLesson(int clip,int delay=3800){
@@ -21,7 +23,7 @@ public static partial class EntryPoint {
    if(detailed){
     if(phase==3&&slow==0)QueueLesson(35,0);
     if(phase==4&&turnAt==0)QueueLesson(Rules.LessonFor(deck[paper.Completed]),0);
-    junctionLessonAt=0;
+
    }
   }
   if(!detailed||Now>=correctionUntil)correctionCue=-1;
@@ -30,7 +32,14 @@ public static partial class EntryPoint {
   }
   if(!detailed||queuedLesson==0||pendingVoice>=0||Now<voiceUntil||Now<lessonAt)return;
   int clip=queuedLesson;queuedLesson=0;
-  if(clip==35&&phase==3&&slow==0||clip==36&&phase==3&&approach&&!junction||
+  if(clip==36){
+   if(phase!=3||!approach||junction||AtSignal()||speed<=8||!approachMemory.Ready(car.Position.X,car.Position.Y))return;
+   var point=car.GetOffsetPositionFront(turnDistance);
+   var axis=Axis(car.Heading);
+   approachMemory.Mark(point.X,point.Y,axis.X,axis.Y);
+   PlayLine(clip);return;
+  }
+  if(clip==35&&phase==3&&slow==0||
     clip>=37&&phase==4&&turnAt==0&&Rules.LessonFor(deck[paper.Completed])==clip)PlayLine(clip);
  }
 }

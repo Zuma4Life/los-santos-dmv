@@ -1,4 +1,19 @@
 using System;
+// Hold one approach through queues, detector dropouts and repeated stop/go cycles.
+public sealed class ApproachMemory {
+ bool active;
+ float x,y,fx,fy;
+ public bool Ready(float px,float py){
+  if(active){
+   float dx=px-x,dy=py-y;
+   if(dx*fx+dy*fy>12||Math.Abs(dx*fy-dy*fx)>26||dx*dx+dy*dy>10000)active=false;
+  }
+  return !active;
+ }
+ public void Mark(float px,float py,float forwardX,float forwardY){
+  x=px;y=py;fx=forwardX;fy=forwardY;active=true;
+ }
+}
 public sealed class ContactEpisode {
  int last=-1;
  public bool First(int now){
@@ -57,6 +72,19 @@ public static class Rules {
   bool reverseSide=last*cmd<0&&Math.Abs(cmd)<=2&&Math.Abs(last)<=2;
   return !lateral&&!reverseSide||metres>=(reverseSide?65:42);
  }
+ public static bool ReachedRoad(float distance,float height,bool stopped){
+  return !stopped&&distance<28&&Math.Abs(height)<5;
+ }
+ public static int LessonWait(int accumulated,int dt,bool suitable,bool stopped){
+  if(suitable)return 0;
+  return stopped?accumulated:accumulated+Math.Min(300,Math.Max(0,dt));
+ }
+ public static bool PauseOrder(bool stopped,bool lane,bool available,bool resuming,bool gap){
+  return stopped||lane&&(!available||resuming&&!gap);
+ }
+ public static bool LaneWindow(bool junction,float distance,float kmh){
+  return !junction&&(distance<=0||distance>=Math.Max(30f,kmh*.95f));
+ }
  public static bool InCarriageway(float side,int lanes,int opposing){
   if(lanes<2)return false;
   return opposing>0?side>.45f&&side<lanes*3.85f:Math.Abs(side)<lanes*1.95f;
@@ -96,12 +124,16 @@ public static class Rules {
   return Math.Min(5,metres+distance);
  }
  public static float VoiceGain(float distance){return 1f/(1f+.24f*Math.Max(0,distance-.8f));}
+ public static int BraceTime(int total,float start,float end,int dt){
+  if(dt<100||dt>400||start<26||start-end<dt*.0324f)return 0;
+  return total+dt;
+ }
  public static float BrakeDemand(int ms){
   float t=Math.Min(1f,Math.Max(0,ms)/1300f);
-  return .22f+.78f*t*t*(3-2*t);
+  return .14f+.86f*t*t*(3-2*t);
  }
  public static bool HardStop(float start,float end,int dt,bool emergency,bool full){
-  return full&&!emergency&&dt>=160&&dt<=400&&start>25&&start-end>.036f*dt;
+  return full&&!emergency&&dt>=160&&dt<=400&&start>32&&start-end>.042f*dt;
  }
  public static bool AgainstFlow(int forward,int reverse,float dot,float kmh,bool excluded){
   if(excluded||kmh<10||forward<0||reverse<0||(forward==0)==(reverse==0))return false;

@@ -13,6 +13,43 @@ class Checks {
   return outcome;
  }
  static void Main(){
+  var memory=new ApproachMemory();
+  memory.Mark(50,0,1,0);
+  for(int frame=0;frame<180;frame++)Expect(!memory.Ready(44,0));
+  Expect(!memory.Ready(55,1)&&memory.Ready(64,1));
+  memory.Mark(0,50,0,1);
+  Expect(!memory.Ready(0,42)&&memory.Ready(28,50));
+  Expect(!Rules.ReachedRoad(15,0,true)&&!Rules.ReachedRoad(12,9,false));
+  Expect(Rules.ReachedRoad(23,0,false)&&!Rules.ReachedRoad(60,0,false));
+  int activeWait=0;
+  for(int i=0;i<90;i++)activeWait=Rules.LessonWait(activeWait,200,false,false);
+  Expect(activeWait==18000);
+  for(int i=0;i<300;i++){
+   Expect(Rules.PauseOrder(true,true,false,true,false));
+   Expect(Rules.PauseOrder(true,false,true,false,true));
+   activeWait=Rules.LessonWait(activeWait,200,false,true);
+  }
+  Expect(activeWait==18000&&Rules.LessonWait(activeWait,200,true,false)==0);
+  Expect(Rules.PauseOrder(false,true,false,true,true));
+  Expect(Rules.PauseOrder(false,true,true,true,false));
+  Expect(!Rules.PauseOrder(false,true,true,true,true));
+  Expect(!Rules.PauseOrder(false,false,false,false,false));
+  foreach(int direction in new[]{1,-1}){
+   var turn=new TurnReturn();
+   float yaw=direction>0?350:10;
+   for(int n=0;n<=9;n++)Expect(!turn.Update(n*100,direction,(yaw+direction*n*10+360)%360,25,.45f));
+   yaw=(yaw+direction*90+360)%360;
+   Expect(!turn.Update(1000,direction,yaw,0,0));
+   for(int n=11;n<14;n++)Expect(!turn.Update(n*100,direction,yaw,25,0));
+   Expect(turn.Update(1400,direction,yaw,25,0));
+   turn.Reset();
+   for(int n=0;n<28;n++)Expect(!turn.Update(n*100,direction,10+n%4,30,0));
+  }
+  Expect(Rules.BraceTime(200,50,45,200)==0);
+  Expect(Rules.BraceTime(Rules.BraceTime(0,65,57,200),57,49,200)>=390);
+  Expect(Rules.BraceTime(200,19,7,200)==0);
+  Expect(Rules.LaneWindow(false,48,35)&&!Rules.LaneWindow(true,0,15)&&!Rules.LaneWindow(false,32,58));
+  Expect(!Rules.HardStop(55,47,200,false,true));
   for(int mask=0;mask<256;mask++)Expect(School.CompletedChecks(mask)==Convert.ToString(mask,2).Count(c=>c=='1'));
   Expect(!School.DebriefAdvance(3000,true,false)&&School.DebriefAdvance(3050,true,false));
   Expect(!School.DebriefAdvance(4000,false,false)&&School.DebriefAdvance(5450,false,false));

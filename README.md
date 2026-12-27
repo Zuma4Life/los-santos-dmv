@@ -1,6 +1,6 @@
 # Los Santos DMV
 
-[Download the complete 0.9.8.0 beta ZIP](https://github.com/Zuma4Life/los-santos-dmv/releases/download/v0.9.8.0/Los-Santos-DMV-0.9.8.0.zip) · [Installation and dependencies](INSTALL.md)
+[Download the complete 0.9.9.2 beta ZIP](https://github.com/Zuma4Life/los-santos-dmv/releases/download/v0.9.9.2/Los-Santos-DMV-0.9.9.2.zip) · [Installation and dependencies](INSTALL.md)
 
 A first-person driving school for GTA V Enhanced Story Mode on Windows. Practise five short lessons, drive freely with an instructor or take an examination with a hidden score. English audio and captions. Open Road is available immediately.
 
@@ -8,10 +8,14 @@ A first-person driving school for GTA V Enhanced Story Mode on Windows. Practise
 
 ## New in this beta
 
+- Detailed coaching remembers a junction through red lights and queues. Immediate hazard alerts still work.
+- Lesson 3 shows both lane changes separately from final parking. Follow the blue marker if a training road is needed. Press U before the exercise to dismiss the route. The first change can go either way.
+- Rebuild the optional fleet for integrated door graphics and the persistent buckled belt. [Follow the FleetBuilder tutorial](INSTALL.md#fleetbuilder-tutorial).
+
 - Move the mirror glass with the arrow keys on equipped cars. The hand responds to each adjustment and settles back on the control. Manual signals trigger a brief left-hand movement toward the stalk.
 - Check speed, gear, RPM, fuel and warnings in a compact instrument cluster. A tilde marks estimated RPM. The old engine-running icon has been removed.
 - In Visual or Both practice mode, completed setup steps drop out of the checklist. The list collapses during seat and mirror adjustments. Exams omit the checklist.
-- Stop for a seated debrief. The passenger reviews the clipboard and turns to the driver before the report opens. Space skips the scene.
+- Stop for a seated debrief. The driver looks toward the passenger for the result before the report opens. Space skips the scene.
 - Start with a white Premier using fixed factory mirrors. For independent glass adjustment and liveries, build the optional three-sedan fleet with your own game files.
 
 The interface uses custom drawing and hand targets. Body shape, clothing, graphics settings and vehicle geometry can affect alignment. This beta has automated coverage and still needs in-game verification. Traffic and scoring are estimates.

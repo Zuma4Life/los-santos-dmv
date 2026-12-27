@@ -43,7 +43,7 @@ public static partial class EntryPoint {
  }
  static MirrorRig activeRig;
  static void RemoveKit(){
-  ClearDecals(decals);kitReady=false;activeRig=null;
+  kitReady=false;activeRig=null;
   for(int i=0;i<kit.Length;i++){
    var part=kit[i];
    kit[i]=null;
@@ -92,7 +92,7 @@ public static partial class EntryPoint {
  }
  static void SpawnKit(){
   if(!custom)return;
-  Dress(car,decals,model);
+  Dress(car);
   activeRig=new MirrorRig(car);
   activeRig.LogDoors();
   N.SET_VEHICLE_WINDOW_TINT(car,0);

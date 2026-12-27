@@ -3,30 +3,37 @@ using System;
 using System.Windows.Forms;
 public static partial class EntryPoint {
  static int pressAt,hardMs,wrongAt,wrongLast,wrongNotice;
- static float brakeCredit;
+ static int braceMs,braceCooldown;
  static bool markedWrong;
  static readonly int[] weaponControls={12,13,14,15,16,17,37,45,69,70,92,99,100,115,116,261,262};
  static void ResetAssist(){
-  pressAt=hardMs=wrongAt=wrongLast=wrongNotice=0;markedWrong=false;brakeCredit=0;
+  pressAt=hardMs=wrongAt=wrongLast=wrongNotice=0;markedWrong=false;braceMs=braceCooldown=0;
  }
  static bool Emergency(){return Now<hazardUntil||Now<brakeUntil||phase==4&&deck[paper.Completed]==6;}
  static void BrakeAssist(){
-  // Gate only keyboard brake frames. Leave analogue triggers and examiner braking alone.
+  // Use a continuous pedal ramp instead of alternating full brake and coasting frames.
   if(step!=8||gear!=1||!Held(Keys.S)||speed<2||Emergency()||Held(Keys.Space)){
    if(pressAt!=0)N.SET_VEHICLE_BRAKE_LIGHTS(car,false);
-   pressAt=0;brakeCredit=0;return;
+   pressAt=0;return;
   }
-  if(pressAt==0){pressAt=Now;brakeCredit=1-Rules.BrakeDemand(0);}
-  brakeCredit+=Rules.BrakeDemand(Now-pressAt);
-  if(brakeCredit>=1)brakeCredit-=1;
-  else N.DISABLE_CONTROL_ACTION(0,72,true);
+  if(pressAt==0)pressAt=Now;
+  float pedal=Rules.BrakeDemand(Now-pressAt);
+  if(pedal<.999f){
+   N.xE8A25867FBA3B05E(0,72,pedal);
+  }
   N.SET_VEHICLE_BRAKE_LIGHTS(car,true);
+ }
+ static void ObserveBraking(int dt){
+  if(Now<braceCooldown)return;
+  braceMs=Rules.BraceTime(braceMs,previous,speed,dt);
+  if(braceMs<390)return;
+  braceMs=0;braceUntil=Now+960;braceCooldown=Now+5500;writeAt=0;
  }
  static void JudgeBrake(int dt){
   bool manual=Held(Keys.Space)||(!Held(Keys.S)&&N.GET_CONTROL_NORMAL<float>(0,72)>.95f);
   if(Rules.HardStop(previous,speed,dt,Emergency()||Now<priorityUntil&&priorityRank>=4||Now<crossBusy,manual)&&car.IsOnAllWheels&&!N.HAS_ENTITY_COLLIDED_WITH_ANYTHING<bool>(car))hardMs+=dt;
   else hardMs=0;
-  if(hardMs>=400&&Now-lastBrake>5000){Fault("Harsh braking",3);lastBrake=Now;hardMs=0;}
+  if(hardMs>=500&&Now-lastBrake>7500){Fault("Harsh braking",3);lastBrake=Now;hardMs=0;}
  }
  static Vector3 wrongStart;
  static int flowAgainst,flowSame;

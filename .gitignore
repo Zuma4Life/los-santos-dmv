@@ -14,6 +14,6 @@
 !/FleetBuilder/BuildFleet.csproj
 !/FleetBuilder/Program.cs
 !/FleetBuilder/Models/
-!/FleetBuilder/Models/*.faces
+!/FleetBuilder/Models/*.edit
 !/FleetBuilder/Models/layout.bin
 !/FleetBuilder/Models/rt_glass.rpf

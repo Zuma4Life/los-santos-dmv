@@ -89,9 +89,17 @@ public static partial class EntryPoint {
     int done=paper.Completed,total=deck.Length;
     string status=phase==4?"EXERCISE  "+(done+1)+" / "+total:done+" / "+total+"  COMPLETE";
     if(!yard&&!shortLesson&&phase==3&&done==total-1&&mileage<900)status=((int)Math.Ceiling(900-mileage))+" m TO FINAL TASK";
+    bool lanes=course==5&&done<2;
+    if(lanes)status="LANE CHANGES     "+done+" / 2";
     Label(status,1341,174,16,Color.Black,188);Label(status,1340,173,16,white,188);
-    float stride=186f/total;
-    for(int i=0;i<total;i++)Box(1340+i*stride,198,stride-3,4,i<done?aqua:i==done&&phase==4?gold:slate);
+    int segments=lanes?2:total;
+    float stride=186f/segments;
+    for(int i=0;i<segments;i++)Box(1340+i*stride,198,stride-3,4,i<done?aqua:i==done&&phase==4?gold:slate);
+    if(lanes||course==5&&done==2&&phase==3&&uiTime-taskEnd<2800){
+     string hint=done>0&&phase==3&&uiTime-taskEnd<2800?"Lane change complete":trafficHold?(trainingRoad!=null?"Follow marked route":"Waiting for traffic"):
+      phase==4?(deck[done]>0?"Move left when safe":"Move right when safe"):laneStatus;
+     Label(hint,1341,211,16,Color.Black,188);Label(hint,1340,210,16,white,188);
+    }
     if(phase==4&&done<total&&deck[done]==3&&straight!=null){
      string progress=(straight.Waiting?"Waiting":"Straight")+"    "+(int)straight.Metres+" / 80 m";
      Label(progress,1341,211,16,Color.Black,188);Label(progress,1340,210,16,straight.Waiting?gold:white,188);

@@ -7,7 +7,7 @@ public static partial class EntryPoint {
  static int height,reach,savedHeight,savedReach,seatTick;
  static float gaze,vertical;
  static string SeatFile { get{return Asset("Seat-"+variant+".txt");} }
- static Vector3 Eye {get{return (sedan?new Vector3(-.37f,-.145f,.57f):new Vector3(-.347f,-.176f,.55f))+new Vector3(model==3?-.055f:-.035f,reach*.01f,height*.01f);}}
+ static Vector3 Eye {get{return (sedan?new Vector3(-.37f,-.145f,.57f):new Vector3(-.347f,-.176f,.55f))+new Vector3(model==3?-.075f:-.035f,reach*.01f,height*.01f);}}
  static void SeatInit(){
   seatEdit=false;height=reach=seatTick=0;gaze=vertical=0;
   try{
@@ -55,15 +55,25 @@ public static partial class EntryPoint {
   N.DISABLE_CONTROL_ACTION(0,1,true);N.DISABLE_CONTROL_ACTION(0,2,true);
   float dx=N.GET_DISABLED_CONTROL_NORMAL<float>(0,1),dy=N.GET_DISABLED_CONTROL_NORMAL<float>(0,2);
   if(!skipMouse){
-   gaze=Math.Max(-132f,Math.Min(132f,gaze-dx*8f));
-   vertical=Math.Max(-39f,Math.Min(40f,vertical-dy*7f));
+   float gain=N.xA571D46727E2B718<bool>(0)?1.3f:1f;
+   gaze=Math.Max(-132f,Math.Min(132f,gaze-dx*8f*gain));
+   vertical=Math.Max(-39f,Math.Min(40f,vertical-dy*7f*gain));
   }
   skipMouse=false;
+  var eye=AimDriver(Rules.ShoulderLean(gaze));
+  int target=Rules.Shoulder(gaze,vertical-5);
+  for(int i=0;i<3;i++){
+   Vector3 d=mounts[i]-eye;
+   if(Rules.OnMirror(gaze,vertical-5,d.X,d.Y,d.Z,i==0,heldLook==i+1)){target=i+1;break;}
+  }
+  if(seatEdit)target=0;
+  if(target!=heldLook){credited=false;heldLook=target;lookAt=Now;}
+ }
+ static Vector3 AimDriver(float lean){
   Vector3 eye=Eye;
   double yaw=gaze*Math.PI/180,pitch=(vertical-5)*Math.PI/180;
   var dir=new Vector3((float)(-Math.Sin(yaw)*Math.Cos(pitch)),(float)(Math.Cos(yaw)*Math.Cos(pitch)),(float)Math.Sin(pitch));
   // Stay inside the door and forward of the seat. Keep the pillar and window in the frustum.
-  float lean=Rules.ShoulderLean(gaze);
   eye+=new Vector3(.018f*lean,Math.Max(.055f,-.035f-eye.Y)*lean,-.012f*lean);
   N.SET_CAM_NEAR_CLIP(mirrorCam,Rules.CabinClip(gaze));
   N.SET_CAM_USE_SHALLOW_DOF_MODE(mirrorCam,false);
@@ -78,13 +88,7 @@ public static partial class EntryPoint {
   N.SET_CAM_ROT(mirrorCam,tilt,0f,heading,2);
   N.SET_CAM_NEAR_DOF(mirrorCam,.15f);
   N.SET_CAM_FAR_DOF(mirrorCam,1500f);
-  int target=Rules.Shoulder(gaze,vertical-5);
-  for(int i=0;i<3;i++){
-   Vector3 d=mounts[i]-eye;
-   if(Rules.OnMirror(gaze,vertical-5,d.X,d.Y,d.Z,i==0,heldLook==i+1)){target=i+1;break;}
-  }
-  if(seatEdit)target=0;
-  if(target!=heldLook){credited=false;heldLook=target;lookAt=Now;}
+  return eye;
  }
  static bool skipMouse=true;
  static void Guide(){

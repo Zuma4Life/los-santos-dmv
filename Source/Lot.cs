@@ -54,10 +54,10 @@ public static partial class EntryPoint {
  sealed class Parked {
   public int id=-1;
   public Vehicle vehicle;
-  readonly Rage.Object[] trim=new Rage.Object[4],glass=new Rage.Object[7];
+  readonly Rage.Object[] glass=new Rage.Object[7];
   public bool Ready(int index){return id==index&&Alive(vehicle);}
   public Vehicle Take(){
-   ClearDecals(trim);ClearDecals(glass);
+   ClearDecals(glass);
    var result=vehicle;vehicle=null;id=-1;return result;
   }
   public void Clear(){
@@ -113,7 +113,7 @@ public static partial class EntryPoint {
     }
     N.SET_ENTITY_VISIBLE(vehicle,true,false);
     Game.LogTrivial("DMV queue grounded "+slot+" pavement="+floor+" body="+vehicle.Position.Z);
-    Dress(vehicle,trim,index);
+    Dress(vehicle);
     if(index==1){id=index;return;}
     var rig=new MirrorRig(vehicle);
     for(int i=0;i<glass.Length;i++){

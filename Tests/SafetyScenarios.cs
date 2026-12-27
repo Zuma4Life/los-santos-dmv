@@ -53,7 +53,8 @@ public static partial class EntryPoint{
   for(int j=0;j<count;j++){Now+=200;RecordMoment(vs,ps);RoadSafety(vs,ps);}
  }
  static string lastSound;
- static int ignitionAt;
+ static int ignitionAt,model;
+ static void DrawKey(float u,bool off){}
  static Vector3 BeltHand(float u){return Vector3Zero();}
  static Vector3 KeyHand(float u,bool off){return Vector3Zero();}
  static Vector3 Vector3Zero(){return new Vector3();}
@@ -73,8 +74,8 @@ public static partial class EntryPoint{
   public void DRAW_LINE(params object[] args){}
   public void DRAW_MARKER(params object[] args){}
   public int hand,calls;
-  public float x;
-  public void SET_IK_TARGET(params object[] args){calls++;hand=(int)args[1];x=(float)args[4];}
+  public float x,y,z;
+  public void SET_IK_TARGET(params object[] args){calls++;hand=(int)args[1];x=(float)args[4];y=(float)args[5];z=(float)args[6];}
  }
  static NativeStubs N=new NativeStubs();
  static void Main(){
@@ -87,7 +88,10 @@ public static partial class EntryPoint{
   Now+=100;Gestures();Expect(moved>N.x+.007f,"mirror hand nudges and settles");
   tuning=-1;phase=3;FlickStalk(1);Now+=150;Gestures();
   Expect(N.hand==3&&N.x<-.56f,"indicator stalk uses left hand");
-  int count=N.calls;Now+=250;Gestures();Expect(N.calls==count,"stalk releases");
+  float down=N.z;
+  Expect(N.y>WheelHub().Y,"stalk is behind wheel");
+  Now+=300;FlickStalk(-1);Now+=150;Gestures();Expect(N.z>down+.04f,"opposite stalk direction");
+  int count=N.calls;Now+=301;Gestures();Expect(N.calls==count,"stalk releases");
   ShiftTo(-1,1);Now+=400;Gestures();Expect(lastSound=="ShiftBack"&&gear==1,"select Drive from Reverse");
   ShiftTo(1,2);Now+=530;Gestures();Now+=400;Gestures();Expect(lastSound=="ShiftForward"&&gear==0,"shift into Park");
   step=9;Reach(7);Now+=530;Gestures();Now+=400;Gestures();Expect(lastSound=="BrakeOn","raise handbrake");

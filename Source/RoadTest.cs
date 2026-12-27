@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 using System.Collections.Generic;
 using System.Linq;
-[assembly:System.Reflection.AssemblyVersion("0.9.8.0")]
+[assembly:System.Reflection.AssemblyVersion("0.9.9.2")]
 [assembly:Rage.Attributes.Plugin("Road Test",Author="Road Test",Description="Single-player practical driving assessment")]
 public static partial class EntryPoint {
  static dynamic N {get{return NativeFunction.Natives;}}
@@ -59,10 +59,10 @@ public static partial class EntryPoint {
   }finally{if(ownFade){N.DO_SCREEN_FADE_IN(450);ownFade=false;}}
  }
  static void ResetSession(){
-  ClearDebrief();stalkUntil=wristUntil=0;briefing=-1;mirrorToastUntil=0;
+  ClearLaneGuide();ClearDebrief();stalkUntil=wristUntil=0;briefing=-1;mirrorToastUntil=0;
   retryFromDesk=false;
   ReportFrames();StopFoley();ReleaseSeats();CloseDesk();StopVoice();Show(0);panelOpen=false;
-  EndCamera();RemoveKit();Restore();
+  EndCamera();ResetBelt();RemoveKit();Restore();
   if(phase!=0)N.SET_FOLLOW_VEHICLE_CAM_VIEW_MODE(oldView);
   if(Alive(examiner))examiner.Delete();
   if(Alive(car)){
@@ -147,7 +147,7 @@ public static partial class EntryPoint {
  }
  public static void Main(){
   try{
-   Game.LogTrivial("DMV 0.9.8.0 loading interface");OpenDisplay();Game.LogTrivial("DMV interface ready");
+   Game.LogTrivial("DMV 0.9.9.2 loading interface");OpenDisplay();Game.LogTrivial("DMV interface ready");
    foreach(string part in kitNames.Distinct()){
     uint hash=new Model(part).Hash;
     bool streamed=N.IS_MODEL_IN_CDIMAGE<bool>(hash),registered=N.IS_MODEL_VALID<bool>(hash);
@@ -173,10 +173,10 @@ public static partial class EntryPoint {
    while(true){
     GameFiber.Yield();
     try{
-     if(phase>=2&&phase<=4){
+     if((phase>=2&&phase<=4)||phase==6){
       N.DISABLE_CONTROL_ACTION(0,75,true);N.DISABLE_CONTROL_ACTION(0,23,true);
       // Reset flags expire every frame, including frames skipped by an overlay.
-      if(Rules.CabinActive(phase,mirrorCam)&&Alive(me))N.SET_PED_RESET_FLAG(me,166,true);
+      if((Rules.CabinActive(phase,mirrorCam)||(phase==6&&mirrorCam!=0))&&Alive(me))N.SET_PED_RESET_FLAG(me,166,true);
      }
      if(!Foreground()||Held(Keys.Menu)||Held(Keys.LMenu)||Held(Keys.RMenu)||GameOverlay()){
       SuspendStats();skipMouse=true;ResetLook();shopInput.Suspend();current=null;uiMode=0;continue;
@@ -246,7 +246,7 @@ public static partial class EntryPoint {
   }
  }
  static void Lights(int d){
-  hazards=false;signal=d;blinkAt=Now;
+  cancelSignal.Reset();hazards=false;signal=d;blinkAt=Now;
   N.SET_VEHICLE_INDICATOR_LIGHTS(car,1,d==1);N.SET_VEHICLE_INDICATOR_LIGHTS(car,0,d==-1);
  }
  static void Check(int d){
@@ -342,7 +342,7 @@ public static partial class EntryPoint {
   if(phase>=3&&phase<=4&&practice&&!yard&&step==8)MarkLane();
   if(phase==2){Prepare();return;}
 
-  ReadSignals();Cabin();Steering();Tutor();BrakeAssist();Throttle();DualBrake();
+  ReadSignals();Cabin();Steering();ReturnStalk();Tutor();BrakeAssist();Throttle();DualBrake();
 
 
   if(Tap(Keys.Y)){
@@ -360,7 +360,7 @@ public static partial class EntryPoint {
  static int monitorMs;
  static void Monitor(){
   int dt=Now-lastCheck;monitorMs=dt;lastCheck=Now;
-  if(dt>0&&dt<=400&&previous-speed>dt*.0216f){braceUntil=Now+620;writeAt=0;}
+  ObserveBraking(dt);
   Traffic();if(phase>=5)return;
   Vector3 pos=car.Position;
   mileage+=Math.Min(20f,Vector3.Distance(pos,last));last=pos;
@@ -404,6 +404,8 @@ public static partial class EntryPoint {
   }
  }
  static void Issue(){
+  bool keepRoute=practice&&course==5&&routed;
+  ClearLaneGuide();routed=keepRoute;
   MovementBoundary();mergeSamples=0;
   curbAtMileage=mileage;curbProbe=0;curbHint=lastCurbHint="";curbRight=curbValid=false;
   waitTick=Now;phase=4;origin=car.Position;heading=car.Heading;issued=Now;stable=turnAt=0;
@@ -436,7 +438,7 @@ public static partial class EntryPoint {
  }
  static void Done(){
   calmSince=0;lastTask=deck[paper.Completed];taskEnd=Now;taskMiles=mileage;
-  Positive(deck[paper.Completed]);deferrals=0;Lights(0);paper.Completed++;writeAt=Now+1900;circuitReady=false;
+  Positive(deck[paper.Completed]);deferrals=0;if(Math.Abs(lastTask)!=1||signal!=lastTask)Lights(0);paper.Completed++;writeAt=Now+1900;circuitReady=false;
 
   if(paper.Completed==deck.Length){Finish(null);return;}
   phase=3;next=Now+(yard?5000:shortLesson?8500:rng.Next(15000,36001));stable=turnAt=0;
@@ -459,7 +461,10 @@ public static partial class EntryPoint {
     }
    }
    if(yard&&paper.Completed<deck.Length-1&&deck[paper.Completed]==10)prompt="Find an uphill stretch and drive slowly up it.";
-   if(!yard&&!QuietRoad())return;
+   bool laneLesson=practice&&course==5&&Math.Abs(deck[paper.Completed])==2&&slow!=0;
+   if(laneLesson&&Now-laneClock>=175)GuideLaneLesson();
+   if(laneLesson&&trainingRoad!=null)return;
+   if(!yard&&!(laneLesson?LaneReadyToAsk():QuietRoad()))return;
    if(Now>next && speed>(yard?3:12) && speed<limit){
     next=Now+650;
     if(!yard && !shortLesson && paper.Completed==deck.Length-1 && mileage<900){prompt="Continue safely until the final parking exercise.";return;}
@@ -470,6 +475,7 @@ public static partial class EntryPoint {
   }
   int cmd=deck[paper.Completed],dir=Math.Sign(cmd);
   int dt=waitTick==0?0:Math.Max(0,Math.Min(500,Now-waitTick));waitTick=Now;
+  if(!yard&&step==8&&cmd!=6&&cmd!=3&&HoldForTraffic(cmd,dt))return;
   WatchOpportunities(cmd);
   if(TurnGuide(cmd))return;
   if(!yard&&!leadingTurn&&Math.Abs(cmd)==1&&turnAt==0&&ExitQueue(cmd)){
@@ -483,14 +489,11 @@ public static partial class EntryPoint {
     Math.Abs(cmd)==2&&turnAt==0&&Now<(cmd>0?leftBusy:rightBusy);
    if(waiting){issued+=dt;if(practice&&Now>=priorityUntil&&Now>=encourageUntil&&Now>=correctionUntil){encourage=AtSignal()?"Wait for the lights. The timer is paused.":Now<crossBusy?"Let cross traffic clear. The timer is paused.":"Wait for a safe gap. The timer is paused.";encourageUntil=Now+950;}}
   }
-  if(ConflictsWithLane(cmd)||cmd==1&&RestrictedLeft()){
+  if((!AtSignal()&&ConflictsWithLane(cmd))||cmd==1&&RestrictedLeft()){
    phase=3;next=Now+12000;intentAt=0;if(cmd!=3)Lights(0);
    Speak("Understood. Continue until conditions allow.");return;
   }
-  if(Math.Abs(cmd)==2&&turnAt==0&&(junction||nearJunction||AtSignal())){
-   phase=3;next=Now+12000;intentAt=0;
-   Speak("Understood. Continue until conditions allow.");return;
-  }
+
   if(Tap(Keys.U)&&step==8&&cmd!=6){
    if(practice){deferrals++;encourage=Now<crossBusy?"Cross traffic ahead. We can wait.":Math.Abs(cmd)==2&&Now<(cmd>0?leftBusy:rightBusy)?"That lane is busy. Wait for a gap.":"We will try again when the road is clear.";encourageUntil=Now+4300;}
    Lights(0);

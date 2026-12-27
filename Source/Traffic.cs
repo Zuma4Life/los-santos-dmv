@@ -33,8 +33,8 @@ public static partial class EntryPoint {
     turnDistance=i;nearJunction=i<=24;approach=true;break;
    }
   }
-  if(practice&&detailed&&approach&&!junction&&phase==3&&slow!=0&&speed>8&&Now>=junctionLessonAt&&Now>=voiceUntil){
-   QueueLesson(36,0);junctionLessonAt=Now+33000;
+  if(approachMemory.Ready(car.Position.X,car.Position.Y)&&practice&&detailed&&approach&&!junction&&phase==3&&slow!=0&&speed>8&&!AtSignal()&&queuedLesson==0&&Now>=voiceUntil){
+   QueueLesson(36,0);
   }
   offRoad=(here&1)!=0&&!motorway;
   CheckDirection();
@@ -61,7 +61,7 @@ public static partial class EntryPoint {
    return !motorway&&!junction&&!ExitQueue(cmd)&&Now>=crossBusy&&turnDistance>=Math.Max(24,speed*1.05f)&&
     Road(-Math.Sign(cmd)*8,turnDistance)&&Road(-Math.Sign(cmd)*12,turnDistance);
   }
-  if(Math.Abs(cmd)==2)return !junction&&!approach&&Rules.ClearLane(cmd>0?leftLane:rightLane,
+  if(Math.Abs(cmd)==2)return LaneWindow()&&Rules.ClearLane(cmd>0?leftLane:rightLane,
    cmd>0?leftOpen:rightOpen,Now,cmd>0?leftBusy:rightBusy);
   if(cmd==6)return Now>=rearBusy&&Now>=crossBusy&&!approach&&safeStop&&speed>=20&&speed<=45&&!me.GetNearbyVehicles(8).Any(v=>Alive(v)&&v!=car&&Vector3.Distance(v.Position,car.Position)<26);
   if(cmd==3)return !EndOfRoad();
@@ -76,7 +76,11 @@ public static partial class EntryPoint {
   }
   if(shortLesson){
    int cmd=deck[first];if(Suitable(cmd))return true;
-   prompt=cmd==3?"Follow the road until you have a clear stretch.":Math.Abs(cmd)==1?"Continue towards a safe junction.":Math.Abs(cmd)==2?"Continue until a neighbouring lane is clear.":"Continue until there is a safe place to stop.";return false;
+   if(Math.Abs(cmd)==2){
+    if(first==0&&deck[1]==-cmd&&Suitable(-cmd)){deck[0]=-cmd;deck[1]=cmd;return true;}
+    LanePrompt();return false;
+   }
+   prompt=cmd==3?"Follow the road until you have a clear stretch.":Math.Abs(cmd)==1?"Continue towards a safe junction.":"Continue until there is a safe place to stop.";return false;
   }
   for(int i=first;i<deck.Length-1;i++){
    if(!Suitable(deck[i]))continue;

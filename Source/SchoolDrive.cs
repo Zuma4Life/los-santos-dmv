@@ -64,7 +64,7 @@ public static partial class EntryPoint {
     N.TASK_LOOK_AT_COORD(examiner,p.X,p.Y,p.Z,signal!=0?850:650,0,2);
    }
   }
-  if(!practice||phase!=4||step!=8||Now<brakeUntil||Now<priorityUntil||Now<correctionUntil||Now<encourageUntil||AtSignal())return;
+  if(!practice||phase!=4||trafficHold||step!=8||Now<brakeUntil||Now<priorityUntil||Now<correctionUntil||Now<encourageUntil||AtSignal())return;
   int cmd=deck[paper.Completed];
   if(cmd==3)return; // No time-based coaching while waiting for a light or a gap.
   int stage=Now-issued>=35000||deferrals>=2?2:Now-issued>=16000||deferrals>0?1:0;

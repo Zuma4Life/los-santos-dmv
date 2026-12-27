@@ -89,19 +89,26 @@ public static partial class EntryPoint {
   }else start();
  }
  static float activeFrom,activeTo;
+ static Vector3 WheelHub(){
+  if(model==3)return new Vector3(-.449f,.540f,.264f);
+  if(model==2)return new Vector3(-.390f,.436f,.353f);
+  return new Vector3(-.370f,.432f,.306f);
+ }
  static int stalkUntil,stalkDirection,wristUntil,wristHorizontal,wristVertical;
  static void FlickStalk(int direction){
-  stalkDirection=direction;stalkUntil=Now+360;
+  stalkDirection=direction;stalkUntil=Now+445;
  }
  static void NudgeWrist(int horizontal,int vertical){
   wristHorizontal=Math.Sign(horizontal);wristVertical=Math.Sign(vertical);wristUntil=Now+190;
  }
  static void Gestures(){
   if(phase>=3&&phase<=4&&Now<stalkUntil){
-   float t=1-(stalkUntil-Now)/360f;
+   float t=1-(stalkUntil-Now)/445f;
    float lift=School.Smooth(t/.29f)*School.Smooth((1-t)/.44f);
    float flick=School.Smooth((t-.25f)/.18f)*School.Smooth((.76f-t)/.27f);
-   N.SET_IK_TARGET(me,3,car,-1,-.53f-.048f*lift,.36f+.076f*lift,.42f-.026f*lift-.033f*stalkDirection*flick,0,38,115);
+   // Reach around the rim, then push the outboard end down for left or up for right.
+   var point=WheelHub()+new Vector3(-.156f-.049f*lift,-.029f+.12f*lift,.063f-.057f*lift-.043f*stalkDirection*flick);
+   N.SET_IK_TARGET(me,3,car,-1,point.X,point.Y,point.Z,0,40,115);
   }
   if(Now>=reachAt&&pendingHands.Count!=0)pendingHands.Dequeue()();
   if(phase==2&&tuning>=0){
@@ -109,17 +116,23 @@ public static partial class EntryPoint {
    float a=School.Smooth((Now-mirrorReachStart)/370f);
    bool centre=tuning==0;
    var grip=centre?mounts[0]+new Vector3(.213f,-.022f,-.016f):new Vector3(-.704f,.245f,.345f);
-   var rest=new Vector3(centre?-.21f:-.53f,.36f,.42f);
+   var rest=WheelHub()+new Vector3(centre?.151f:-.151f,-.034f,.056f);
+   if(centre){
+    a=School.Smooth((Now-mirrorReachStart)/590f);
+    grip=mounts[0]+new Vector3(.218f,-.028f,-.007f);
+   }
    if(Now<wristUntil){
     float pulse=(float)Math.Sin(Math.PI*(wristUntil-Now)/190f);
     grip+=new Vector3(.009f*wristHorizontal,centre?.003f:.007f,.008f*wristVertical)*pulse;
    }
    var goal=rest+(grip-rest)*a;
-   N.SET_IK_TARGET(me,centre?4:3,car,-1,goal.X,goal.Y,goal.Z,0,85,245);
+   if(centre)goal+=new Vector3(.104f,-.092f,-.029f)*(4*a*(1-a));
+   N.SET_IK_TARGET(me,centre?4:3,car,-1,goal.X,goal.Y,goal.Z,0,85,345);
   }else if(Now<reachAt){
    float u=1-(reachAt-Now)/(float)reachLength;
    if(reachKind==4||reachKind==5){
     var target=reachKind==4?BeltHand(u):KeyHand(u,step==11);
+    if(reachKind==5)DrawKey(u,step==11);
     N.SET_IK_TARGET(me,4,car,-1,target.X,target.Y,target.Z,0,45,110);
     if(!controlSound&&u>=(reachKind==4?.72f:.32f)){
      controlSound=true;Foley(reachKind==4?"Latch":"Key");

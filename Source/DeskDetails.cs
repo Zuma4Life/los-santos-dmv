@@ -11,7 +11,6 @@ public static partial class EntryPoint {
  static Rage.Object[] previews=new Rage.Object[6];
  static readonly Color gold=Color.FromArgb(255,183,64);
  static void ClearPreview(){
-  ClearDecals(sampleDecals);
   previewReturn=0;
   if(previewCam!=0){if(hallCam==0)N.RENDER_SCRIPT_CAMS(false,false,0,true,false);else N.SET_CAM_ACTIVE(hallCam,true);N.DESTROY_CAM(previewCam,false);previewCam=0;}
   for(int i=0;i<previews.Length;i++){
@@ -52,7 +51,7 @@ public static partial class EntryPoint {
   N.FREEZE_ENTITY_POSITION(previewCar,true);
   previewCar.IsCollisionEnabled=false;
   if(custom){
-   Dress(previewCar,sampleDecals,model);
+   Dress(previewCar);
    if(glassAvailable&&PrepareKit()){
     var f=Array.ConvertAll(System.IO.File.ReadAllText(DimPath).Trim().Split(' '),x=>float.Parse(x,System.Globalization.CultureInfo.InvariantCulture));
     var rig=new MirrorRig(previewCar);

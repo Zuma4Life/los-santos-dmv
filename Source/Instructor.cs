@@ -14,8 +14,11 @@ public static partial class EntryPoint {
  static void Posture(){
   if(!Alive(examiner))return;
   if(Now<braceUntil){
-   N.SET_IK_TARGET(examiner,4,car,-1,.68f,.52f,.48f,0,90,220);
-   N.SET_IK_TARGET(examiner,3,car,-1,.23f,.52f,.45f,0,90,220);
+   float elapsed=Now-(braceUntil-960);
+   float t=School.Smooth(elapsed/225)*School.Smooth((960-elapsed)/530);
+   N.SET_IK_TARGET(examiner,4,car,-1,.54f+.12f*t,.13f+.36f*t,.23f+.205f*t,0,100,250);
+   N.SET_IK_TARGET(examiner,3,car,-1,.27f-.045f*t,.12f+.09f*t,.21f+.06f*t,0,100,250);
+   N.SET_IK_TARGET(examiner,1,car,-1,.34f,2f,.52f-.22f*t,0,170,310);
    return;
   }
   if(notesDue!=0&&Now>=notesDue&&Now>=priorityUntil&&Now>=hazardUntil&&!junction&&player==null){
@@ -63,7 +66,8 @@ public static partial class EntryPoint {
  static void WatchOpportunities(int cmd){
   if(yard||Math.Abs(cmd)!=2||turnAt!=0||step!=8||Now<clearSince)return;
   bool available=Rules.ClearLane(cmd>0?leftLane:rightLane,cmd>0?leftOpen:rightOpen,Now,cmd>0?leftBusy:rightBusy)
-   &&speed>=16&&speed<limit&&!approach&&!junction&&!AtSignal()&&Now>=priorityUntil&&Now>=hazardUntil&&Now>=emergencyUntil;
+   &&speed>=16&&speed<limit&&LaneWindow()&&!AtSignal()&&Now>=priorityUntil&&Now>=hazardUntil&&Now>=emergencyUntil;
+  if(!LaneWindow()||AtSignal()||speed<10||Now<hazardUntil||Now<brakeUntil){safeGap=hadGap=false;return;}
   if(!available){
    if(!safeGap)return;
    safeGap=false;

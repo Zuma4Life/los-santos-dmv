@@ -1,0 +1,19 @@
+# Allowlist the public source and the original DMV model pack.
+*
+!/.gitignore
+!/README.md
+!/INSTALL.md
+!/Build.ps1
+!/BuildAtlas.ps1
+!/BuildAtlas16.ps1
+!/Source/
+!/Source/*.cs
+!/Tests/
+!/Tests/*.cs
+!/FleetBuilder/
+!/FleetBuilder/BuildFleet.csproj
+!/FleetBuilder/Program.cs
+!/FleetBuilder/Models/
+!/FleetBuilder/Models/*.faces
+!/FleetBuilder/Models/layout.bin
+!/FleetBuilder/Models/rt_glass.rpf
